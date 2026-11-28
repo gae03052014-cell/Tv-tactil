@@ -137,6 +137,17 @@
 
   const say = (t, bad) => { msg.textContent = t; msg.className = bad ? 'bad' : ''; };
 
+  function explain(e) {
+    if (!window.isSecureContext || !navigator.mediaDevices) {
+      return 'Le navigateur bloque la caméra sur cette page : elle doit être ouverte en https:// (adresse GitHub Pages), dans Chrome ou Safari et non dans une appli intégrée. Adresse actuelle : ' + location.href;
+    }
+    const n = e && e.name;
+    if (n === 'NotAllowedError') return 'Caméra refusée par le navigateur ou par le système. Touche l’icône à gauche de l’adresse > Autorisations > Caméra > Autoriser, puis vérifie Réglages du téléphone > ton navigateur > Caméra.';
+    if (n === 'NotFoundError') return 'Aucune caméra trouvée sur ce téléphone.';
+    if (n === 'NotReadableError') return 'La caméra est utilisée par une autre application. Ferme-la puis réessaie.';
+    return 'Caméra impossible (' + n + ') : ' + (e && e.message);
+  }
+
   async function startCamera() {
     if (stream) stream.getTracks().forEach(t => t.stop());
     stream = await navigator.mediaDevices.getUserMedia({
@@ -205,7 +216,7 @@
     try {
       await startCamera();
     } catch (e) {
-      say('Caméra refusée ou indisponible. Autorise la caméra pour ce site, puis réessaie.', true);
+      say(explain(e), true);
       return;
     }
     // Test de connexion avant d’afficher la vue en direct
